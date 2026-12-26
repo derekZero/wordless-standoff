@@ -1,30 +1,49 @@
-import { mkdirSync, copyFileSync, existsSync, statSync, readFileSync } from "node:fs";
+#!/usr/bin/env node
+// wordless-standoff: copy assets/entry.jpg -> <out>/entry.png
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { dirname, join } from "node:path";
+import { argv } from "node:process";
 import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 
-const here = dirname(fileURLToPath(import.meta.url));
+const BYTES_LIMIT = 1048576;
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
-// Writes the Wordless Standoff entry picture.
-const argOut = process.argv.indexOf("--out");
-const outDir = (argOut !== -1 && process.argv[argOut + 1]) || process.env.OUTPUT_DIR || "/output";
-const source = join(here, "assets", "entry.jpg");
-const target = join(outDir, "entry.png");
-const MAX_BYTES = 1048576;
-
-if (!existsSync(source)) {
-  console.error("missing picture asset:", source);
-  process.exit(1);
+function parseOut() {
+  const outIdx = argv.indexOf("--out");
+  if (outIdx >= 0 && argv[outIdx + 1]) {
+    return argv[outIdx + 1];
+  }
+  return process.env.OUTPUT_DIR ?? "/output";
 }
 
-const bytes = statSync(source).size;
-if (bytes > MAX_BYTES) {
-  console.error(`picture is ${bytes} bytes, over the ${MAX_BYTES}-byte gate limit`);
-  process.exit(1);
+async function main() {
+  const outDir = parseOut();
+  const src = join(SCRIPT_DIR, "assets/entry.jpg");
+
+  let srcBuf: Buffer;
+  try {
+    srcBuf = await readFile(src);
+  } catch {
+    console.error(`Source missing or unreadable: ${src}`);
+    process.exit(1);
+  }
+
+  if (srcBuf.length > BYTES_LIMIT) {
+    console.error(`Source too large: ${srcBuf.length} bytes (limit ${BYTES_LIMIT})`);
+    process.exit(1);
+  }
+
+  const outName = `${outDir}/entry.png`;
+  await mkdir(outDir, { recursive: true });
+  await writeFile(outName, srcBuf);
+
+  const sha = createHash("sha256").update(srcBuf).digest("hex");
+  console.log(`written ${outName} (${srcBuf.length} bytes, sha256 ${sha})`);
 }
 
-mkdirSync(outDir, { recursive: true });
-copyFileSync(source, target);
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
 
-const digest = createHash("sha256").update(readFileSync(target)).digest("hex");
-console.log(`wrote ${target} (${bytes} bytes, sha256 ${digest})`);

@@ -3,5 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "license": "MIT"
+  "license": "MIT",
+  "description": "The robot vacuum vs sock standoff picture: a cowboy-hatted robot vacuum facing off against a lone striped sock on a living room rug."
 }
