@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-// The grader sets no arguments; optional --out <dir> or OUTPUT_DIR helps local runs.
+// Writes the Wordless Standoff entry picture.
 const argOut = process.argv.indexOf("--out");
 const outDir = (argOut !== -1 && process.argv[argOut + 1]) || process.env.OUTPUT_DIR || "/output";
 const source = join(here, "assets", "entry.jpg");
